@@ -1,6 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Dashboard authorization", type: :request do
+  let!(:existing_open_ids) { Ticket.where(status: "open").pluck(:id) }
   let!(:learner) { create_user("learner", "learner") }
   let!(:other_learner) { create_user("other-learner", "learner") }
   let!(:mentor) { create_user("mentor", "mentor") }
@@ -13,7 +14,7 @@ RSpec.describe "Dashboard authorization", type: :request do
   before { Rails.cache.clear }
 
   def create_user(name, role)
-    User.create!(name: name, email: "#{name}@example.test", role: role, password: "password123")
+    User.create!(name: name, email: "dashboard-#{name}@example.test", role: role, password: "password123")
   end
 
   def create_ticket(user, title, **attributes)
@@ -49,7 +50,7 @@ RSpec.describe "Dashboard authorization", type: :request do
     sign_in(mentor)
     get "/api/mentor/dashboard", params: { mentor_id: other_mentor.id }
     expect(response).to have_http_status(:ok)
-    expect(response.parsed_body.fetch("tickets").pluck("id")).to match_array([ own_ticket.id, other_ticket.id, assigned_ticket.id ])
+    expect(response.parsed_body.fetch("tickets").pluck("id")).to match_array(existing_open_ids + [ own_ticket.id, other_ticket.id, assigned_ticket.id ])
     get "/api/learner/dashboard"
     expect(response).to have_http_status(:forbidden)
   end

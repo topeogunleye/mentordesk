@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Session authentication", type: :request do
-  let!(:learner) { User.create!(name: "Alex", email: "learner@example.test", role: "learner", password: "password123") }
+  let!(:learner) { User.create!(name: "Alex", email: "auth-learner@example.test", role: "learner", password: "password123") }
 
   before { Rails.cache.clear }
 
@@ -16,7 +16,7 @@ RSpec.describe "Session authentication", type: :request do
   end
 
   it "issues a protected cookie and stores an expiring server-side session" do
-    sign_in(csrf_token, email: " LEARNER@EXAMPLE.TEST ")
+    sign_in(csrf_token, email: " AUTH-LEARNER@EXAMPLE.TEST ")
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.fetch("user")).to eq("id" => learner.id, "name" => "Alex", "email" => learner.email, "role" => "learner")
     expect(response.headers["Set-Cookie"]).to match(/HttpOnly/i)
@@ -80,7 +80,7 @@ RSpec.describe "Session authentication", type: :request do
     sign_in
     previous_cookie = cookies["_mentordesk_session"]
     token = response.parsed_body.fetch("csrf_token")
-    mentor = User.create!(name: "Sam", email: "mentor@example.test", role: "mentor", password: "password123")
+    mentor = User.create!(name: "Sam", email: "auth-mentor@example.test", role: "mentor", password: "password123")
     sign_in(token, email: mentor.email, role: "learner")
     expect(response.parsed_body.dig("user", "role")).to eq("mentor")
     expect(learner.authentication_sessions).to be_empty
