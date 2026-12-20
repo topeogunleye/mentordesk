@@ -27,6 +27,7 @@ MentorDesk brings the request, ownership, investigation and resolution history i
 
 - [Product brief and architecture](docs/product-brief.md)
 - [MVP backlog and acceptance criteria](docs/sprint-backlog.md)
+- [Local development environment setup](docs/development-setup.md)
 
 ## Status
 
