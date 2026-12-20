@@ -1,6 +1,6 @@
 # MentorDesk development environment
 
-The development stack targets Ubuntu 24.04 under WSL 2, Ruby 3.4.13, Node.js 24.24.0, Rails 8.1 and PostgreSQL. The repository is currently at the project planning stage. Application startup instructions will be added when the API and frontend are scaffolded.
+The development stack targets Ubuntu 24.04 under WSL 2, Ruby 3.4.13, Node.js 24.24.0, Rails 8.1 and PostgreSQL. See the [project README](../README.md) for application startup and test commands.
 
 ## 1. Ubuntu prerequisites
 

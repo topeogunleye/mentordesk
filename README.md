@@ -16,12 +16,62 @@ MentorDesk brings the request, ownership, investigation and resolution history i
 - An open, in-progress and resolved ticket lifecycle, with reopening.
 - An auditable timeline and basic support analytics.
 
-## Planned technology stack
+## Technology stack
 
 - React, TypeScript, Vite and Tailwind CSS
 - Ruby on Rails API and PostgreSQL
-- RSpec, Vitest and Playwright
+- RSpec and Vitest
 - GitHub Actions
+
+## Local development
+
+Use the pinned Ruby and Node.js versions in `mise.toml`. See the [development environment setup](docs/development-setup.md) for installation and PostgreSQL role setup.
+
+Start PostgreSQL, then run the backend in one terminal:
+
+```bash
+cd backend
+~/.local/bin/mise exec -- bundle install
+~/.local/bin/mise exec -- bin/rails db:prepare
+~/.local/bin/mise exec -- bin/rails server -b 127.0.0.1 -p 3000
+```
+
+Run the frontend in a second terminal:
+
+```bash
+cd frontend
+~/.local/bin/mise exec -- npm ci
+~/.local/bin/mise exec -- npm run dev -- --port 5173 --strictPort
+```
+
+Open [http://localhost:5173](http://localhost:5173). The welcome screen checks both services through Vite's development proxy. The Rails API responds at `GET /api/health`, returning HTTP 200 when PostgreSQL is available and HTTP 503 when it cannot connect. `MENTORDESK_API_URL` optionally overrides the proxy target. The default is `http://127.0.0.1:3000`.
+
+The database configuration defaults to local PostgreSQL socket authentication using the operating system username. Set `DATABASE_URL` when a different connection is required. Rails uses separate development and test databases. Production should use its own database URL and secret key.
+
+### Synthetic demo data
+
+`bin/rails db:prepare` seeds a fresh development database with two demonstration accounts, three fictional tickets and their creation events. Run `~/.local/bin/mise exec -- bin/rails db:seed` to seed again without duplicating these records.
+
+The seeded accounts are `learner@example.test` and `mentor@example.test`, using the local demonstration password `mentordesk-demo`. Set `DEMO_PASSWORD` before the first seed if needed. The seed script applies to development and test environments. Authentication is scheduled for the next milestone.
+
+## Tests and checks
+
+Backend, from `backend/`:
+
+```bash
+~/.local/bin/mise exec -- bundle exec rspec
+~/.local/bin/mise exec -- bundle exec rubocop
+```
+
+Frontend, from `frontend/`:
+
+```bash
+~/.local/bin/mise exec -- npm run lint
+~/.local/bin/mise exec -- npm test
+~/.local/bin/mise exec -- npm run build
+```
+
+A GitHub Actions workflow runs these checks on pull requests and pushes to main.
 
 ## Project documentation
 
@@ -31,4 +81,4 @@ MentorDesk brings the request, ownership, investigation and resolution history i
 
 ## Status
 
-Day 1 — product discovery, technical planning and backlog definition. The application has not been scaffolded yet.
+Day 2 — Rails API and React foundations are working together. PostgreSQL migrations establish users, tickets and ticket events, with database constraints and seed data. The next milestone is authentication and role-based access.
