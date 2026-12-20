@@ -1,0 +1,23 @@
+# Local environment and generated secrets
+.env
+.env.*
+!.env.example
+/backend/config/master.key
+/backend/config/credentials/*.key
+/backend/config/credentials.yml.enc
+/backend/.bundle
+/backend/vendor/bundle
+
+# Rails runtime files
+/backend/log/*
+!/backend/log/.keep
+/backend/tmp/*
+!/backend/tmp/.keep
+/backend/storage
+
+# Frontend build and dependencies
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.vitest/
+/frontend/coverage/
+*.tsbuildinfo

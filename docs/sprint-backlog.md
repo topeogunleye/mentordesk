@@ -4,8 +4,8 @@ These issues are designed as small, reviewable implementation increments. Each h
 
 ## Day 2 — Foundation
 
-- [ ] **MD-01: Scaffold the Rails API and React application.** Both applications run locally. PostgreSQL connects successfully. A frontend health check reaches the API. Document required environment variables and local startup commands.
-- [ ] **MD-02: Establish CI and the initial data model.** Define migrations and constraints for users, tickets and ticket events. Add a reproducible seed and CI commands for the test suites. A fresh database can migrate and seed without error.
+- [x] **MD-01: Scaffold the Rails API and React application.** Both applications run locally. PostgreSQL connects successfully. A frontend health check reaches the API. Document required environment variables and local startup commands.
+- [x] **MD-02: Establish CI and the initial data model.** Define migrations and constraints for users, tickets and ticket events. Add a reproducible seed and CI commands for the test suites. A fresh database can migrate and seed without error.
 
 ## Day 3 — Authentication and access
 
