@@ -44,7 +44,7 @@ cd frontend
 ~/.local/bin/mise exec -- npm run dev -- --port 5173 --strictPort
 ```
 
-Open [http://localhost:5173](http://localhost:5173). The welcome screen checks both services through Vite's development proxy. The Rails API responds at `GET /api/health`, returning HTTP 200 when PostgreSQL is available and HTTP 503 when it cannot connect. `MENTORDESK_API_URL` optionally overrides the proxy target. The default is `http://127.0.0.1:3000`.
+Open [http://localhost:5173](http://localhost:5173). The sign-in screen includes learner and mentor demo options and checks both services through Vite's development proxy. The Rails API responds at `GET /api/health`, returning HTTP 200 when PostgreSQL is available and HTTP 503 when it cannot connect. `MENTORDESK_API_URL` optionally overrides the proxy target. The default is `http://127.0.0.1:3000`.
 
 The database configuration defaults to local PostgreSQL socket authentication using the operating system username. Set `DATABASE_URL` when a different connection is required. Rails uses separate development and test databases. Production should use its own database URL and secret key.
 
@@ -52,7 +52,16 @@ The database configuration defaults to local PostgreSQL socket authentication us
 
 `bin/rails db:prepare` seeds a fresh development database with two demonstration accounts, three fictional tickets and their creation events. Run `~/.local/bin/mise exec -- bin/rails db:seed` to seed again without duplicating these records.
 
-The seeded accounts are `learner@example.test` and `mentor@example.test`, using the local demonstration password `mentordesk-demo`. Set `DEMO_PASSWORD` before the first seed if needed. The seed script applies to development and test environments. Authentication is scheduled for the next milestone.
+The seeded accounts are `learner@example.test` and `mentor@example.test`, using the local demonstration password `mentordesk-demo`. Set `DEMO_PASSWORD` before the first seed if needed. The seed script applies to development and test environments. Click a demo role to fill the default credentials or enter your credentials manually. When using a custom DEMO_PASSWORD, enter it manually. Production quick-fill is disabled by default.
+
+## Authentication and authorization
+
+1. React requests GET /api/session to obtain the current user and a CSRF token.
+2. POST /api/session verifies the password and rotates the session. Rails sends an encrypted HttpOnly, SameSite=Lax cookie; its authentication token is represented by a SHA-256 digest in PostgreSQL with an eight-hour expiration.
+3. GET /api/learner/dashboard returns the authenticated learner's own tickets. GET /api/mentor/dashboard returns open tickets and that mentor's assignments.
+4. DELETE /api/session revokes the database session and resets the cookie. State-changing requests require the session CSRF token and pass Rails' origin verification.
+
+Unauthenticated dashboard requests receive 401 and cross-role requests receive 403. Sign-in is limited to ten attempts per three minutes using Rails' cache. For a multi-instance deployment, use a shared cache and serve the frontend and /api under one HTTPS origin. Device management, account registration, password recovery and automated expired-session cleanup are outside the demo scope.
 
 ## Tests and checks
 
@@ -81,4 +90,4 @@ A GitHub Actions workflow runs these checks on pull requests and pushes to main.
 
 ## Status
 
-Day 2 — Rails API and React foundations are working together. PostgreSQL migrations establish users, tickets and ticket events, with database constraints and seed data. The next milestone is authentication and role-based access.
+Day 3 — Demo sign-in, revocable sessions, CSRF protection and scoped learner/mentor dashboards work locally. The next milestone is structured ticket creation, claiming and resolution.

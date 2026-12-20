@@ -4,6 +4,7 @@ class User < ApplicationRecord
   has_secure_password
   normalizes :email, with: ->(email) { email.strip.downcase }
 
+  has_many :authentication_sessions, dependent: :destroy
   has_many :submitted_tickets, class_name: "Ticket", foreign_key: :learner_id, inverse_of: :learner
   has_many :assigned_tickets, class_name: "Ticket", foreign_key: :mentor_id, inverse_of: :mentor
   has_many :ticket_events, foreign_key: :actor_id, inverse_of: :actor
