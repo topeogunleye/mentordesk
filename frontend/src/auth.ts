@@ -1,0 +1,33 @@
+export type Role = 'learner' | 'mentor'
+export type User = { id: number; name: string; email: string; role: Role }
+export type Session = { user: User | null; csrf_token: string }
+export type Ticket = { id: number; title: string; category: string; priority: string; status: string }
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, {
+    ...options,
+    cache: 'no-store',
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json', ...options.headers },
+  })
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new ApiError(response.status, typeof body?.error === 'string' ? body.error : 'The request failed. Try again.')
+  }
+
+  return response.json() as Promise<T>
+}
+
+export function dashboardPath(role: Role) {
+  return '/'+role+'/dashboard'
+}

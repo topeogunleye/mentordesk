@@ -9,8 +9,8 @@ These issues are designed as small, reviewable implementation increments. Each h
 
 ## Day 3 — Authentication and access
 
-- [ ] **MD-03: Implement demo sign-in and session handling.** Seed learner and mentor accounts. Sign in and sign out successfully. Unauthenticated requests are rejected. Protect session credentials and configure the browser/API authentication flow appropriately.
-- [ ] **MD-04: Enforce role and ownership authorization.** Learners can retrieve only their own tickets. Mentors can view the queue. Unauthorized actions return an appropriate response and leave data unchanged. Cover these boundaries with API tests.
+- [x] **MD-03: Implement demo sign-in and session handling.** Seed learner and mentor accounts. Sign in and sign out successfully. Unauthenticated requests are rejected. Protect session credentials and configure the browser/API authentication flow appropriately.
+- [x] **MD-04: Enforce role and ownership authorization.** Learners can retrieve only their own tickets. Mentors can view the queue. Unauthorized actions return an appropriate response and leave data unchanged. Cover these boundaries with API tests.
 
 ## Day 4 — Core ticket workflow
 

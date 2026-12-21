@@ -96,3 +96,53 @@
   .status-grid { grid-template-columns: 1fr; }
   .panel-heading { flex-direction: column; }
 }
+
+.auth-panel {
+  padding: 32px;
+  margin-bottom: 24px;
+  border: 1px solid #e0e6ed;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 12px 28px #14253b08;
+}
+
+.auth-panel h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.14; font-weight: 750; letter-spacing: -1.3px; margin: 8px 0 12px; }
+.auth-panel h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.muted { color: #526074; font-size: 14px; line-height: 1.55; }
+.sign-in-panel { display: grid; grid-template-columns: 1.1fr 1fr; gap: 42px; }
+.sign-in-copy > .muted { font-size: 16px; max-width: 35ch; }
+.demo-options { margin-top: 30px; }
+.demo-options h2 { font-size: 15px; }
+.demo-options > p { margin-bottom: 12px; }
+.demo-button { display: block; width: 100%; text-align: left; padding: 12px 14px; margin-top: 8px; border: 1px solid #d9e5e2; border-radius: 9px; background: #f4f9f7; cursor: pointer; }
+.demo-button strong, .demo-button span { display: block; }
+.demo-button strong { font-size: 14px; color: #174e49; }
+.demo-button span { margin-top: 4px; font-size: 12px; color: #526074; }
+.demo-button:hover:not(:disabled) { border-color: #17655a; }
+.sign-in-form { display: flex; flex-direction: column; padding: 24px; border: 1px solid #e2e8ef; border-radius: 12px; align-self: start; }
+.sign-in-form > .muted { margin-bottom: 20px; }
+.sign-in-form label { font-size: 13px; font-weight: 650; margin: 0 0 6px; }
+.sign-in-form input { font: inherit; width: 100%; min-height: 42px; padding: 9px 10px; border: 1px solid #cad3df; border-radius: 8px; margin-bottom: 16px; color: #18243a; }
+.primary-button, .secondary-button { padding: 10px 15px; border-radius: 8px; font-size: 14px; font-weight: 650; cursor: pointer; }
+.primary-button { background: #174e49; color: white; border: 1px solid #174e49; }
+.primary-button:hover:not(:disabled) { background: #123c38; }
+.secondary-button { border: 1px solid #d3dce6; background: white; color: #174e49; }
+.auth-panel button:disabled { opacity: .65; cursor: wait; }
+.auth-panel button:focus-visible, .auth-panel input:focus-visible, .auth-panel a:focus-visible { outline: 3px solid #4fa99f; outline-offset: 3px; }
+.form-error { padding: 10px; margin: 8px 0 14px; border-radius: 8px; background: #feeeee; color: #9c2925; font-size: 14px; }
+.dashboard-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.dashboard-content { margin-top: 26px; }
+.dashboard-nav { border-bottom: 1px solid #e0e6ed; margin-bottom: 18px; padding-bottom: 10px; }
+.dashboard-nav a { color: #174e49; font-size: 14px; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+.ticket-list { list-style: none; padding: 0; margin: 0; }
+.ticket-list li { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; gap: 16px; border-bottom: 1px solid #e2e8ef; }
+.ticket-list li:last-child { border-bottom: 0; }
+.ticket-list strong { font-size: 15px; }
+.ticket-status { text-transform: capitalize; white-space: nowrap; padding: 5px 10px; background: #e7f5ee; color: #16654a; border-radius: 999px; font-size: 12px; font-weight: 650; }
+
+@media (max-width: 640px) {
+  .auth-panel { padding: 20px; }
+  .sign-in-panel { grid-template-columns: 1fr; gap: 24px; }
+  .sign-in-form { padding: 18px; }
+  .dashboard-heading { flex-direction: column; }
+}
