@@ -14,8 +14,8 @@ These issues are designed as small, reviewable implementation increments. Each h
 
 ## Day 4 — Core ticket workflow
 
-- [ ] **MD-05: Create and view structured support requests.** Learners can submit title, description, expected and actual behavior, reproduction steps, category and priority. Validate required fields. Newly created tickets are open and unassigned.
-- [ ] **MD-06: Implement atomic claim and resolve transitions.** One mentor can claim an unassigned open ticket. Other mentors cannot overwrite that assignment. Only the assigned mentor can resolve with a non-empty explanation.
+- [x] **MD-05: Create and view structured support requests.** Learners can submit title, description, expected and actual behavior, reproduction steps, category and priority. Validate required fields. Newly created tickets are open and unassigned.
+- [x] **MD-06: Implement atomic claim and resolve transitions.** One mentor can claim an unassigned open ticket. Other mentors cannot overwrite that assignment. Only the assigned mentor can resolve with a non-empty explanation.
 
 ## Day 5 — Ticket history and reliability
 

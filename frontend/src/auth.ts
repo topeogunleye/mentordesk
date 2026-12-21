@@ -3,6 +3,20 @@ export type User = { id: number; name: string; email: string; role: Role }
 export type Session = { user: User | null; csrf_token: string }
 export type Ticket = { id: number; title: string; category: string; priority: string; status: string }
 
+export type TicketInput = {
+  title: string
+  description: string
+  reproduction_steps: string
+  expected_behavior: string
+  actual_behavior: string
+  category: string
+  priority: string
+}
+export type TicketDetail = Ticket & TicketInput & {
+  learner: { id: number; name: string }
+  mentor: { id: number; name: string } | null
+  resolution: string | null
+}
 export class ApiError extends Error {
   readonly status: number
 
