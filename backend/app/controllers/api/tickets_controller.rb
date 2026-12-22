@@ -23,39 +23,47 @@ module Api
       render json: { error: error.message }, status: :forbidden
     end
 
+    rescue_from Ticket::InvalidTransition do |error|
+      render json: { error: error.message }, status: :unprocessable_content
+    end
+
     def show
-      render_ticket(Ticket.visible_to(current_user).includes(:learner, :mentor).find(params[:id]))
+      payload = Ticket.transaction do
+        ticket = Ticket.visible_to(current_user).lock("FOR SHARE").find(params[:id])
+        ticket_payload(ticket)
+      end
+      render json: { ticket: payload }
     end
 
     def create
       require_role("learner", message: "Only learners can create tickets.")
       return if performed?
 
-      ticket = Ticket.transaction do
+      payload = Ticket.transaction do
         record = current_user.submitted_tickets.create!(ticket_params)
         record.ticket_events.create!(actor: current_user, event_type: "created", details: { status: record.status })
-        record
+        ticket_payload(record)
       end
-      render_ticket(ticket, status: :created)
+      render json: { ticket: payload }, status: :created
     end
 
     def claim
       require_role("mentor", message: "Only mentors can claim tickets.")
       return if performed?
 
-      ticket = Ticket.find(params[:id])
-      ticket.claim!(current_user)
-      render_ticket(ticket)
+      transition_ticket { |ticket| ticket.claim!(current_user) }
     end
 
     def resolve
       require_role("mentor", message: "Only mentors can resolve tickets.")
       return if performed?
 
-      ticket = Ticket.find(params[:id])
       explanation = params[:resolution]
-      ticket.resolve!(current_user, explanation.is_a?(String) ? explanation.strip : nil)
-      render_ticket(ticket)
+      transition_ticket { |ticket| ticket.resolve!(current_user, explanation.is_a?(String) ? explanation.strip : nil) }
+    end
+
+    def reopen
+      transition_ticket { |ticket| ticket.reopen!(current_user, params[:reason]) }
     end
 
     private
@@ -64,12 +72,23 @@ module Api
       params.expect(ticket: %i[title description reproduction_steps expected_behavior actual_behavior category priority])
     end
 
-    def render_ticket(ticket, status: :ok)
-      render json: {
-        ticket: ticket.as_json(
-          only: %i[id title description reproduction_steps expected_behavior actual_behavior category priority status resolution created_at updated_at]
-        ).merge(learner: ticket.learner.as_json(only: %i[id name]), mentor: ticket.mentor&.as_json(only: %i[id name]))
-      }, status: status
+    def transition_ticket
+      payload = Ticket.transaction do
+        ticket = Ticket.find(params[:id])
+        yield ticket
+        ticket_payload(ticket)
+      end
+      render json: { ticket: payload }
+    end
+
+    def ticket_payload(ticket)
+      events = ticket.ticket_events.includes(:actor).order(:created_at, :id).map do |event|
+        event.as_json(only: %i[id event_type created_at details]).merge(actor: event.actor.as_json(only: %i[id name role]))
+      end
+
+      ticket.as_json(
+        only: %i[id title description reproduction_steps expected_behavior actual_behavior category priority status resolution created_at updated_at]
+      ).merge(learner: ticket.learner.as_json(only: %i[id name]), mentor: ticket.mentor&.as_json(only: %i[id name]), events: events)
     end
   end
 end

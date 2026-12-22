@@ -19,8 +19,8 @@ These issues are designed as small, reviewable implementation increments. Each h
 
 ## Day 5 — Ticket history and reliability
 
-- [ ] **MD-07: Record auditable lifecycle events.** Claim, resolution and reopen actions create an event identifying the actor, transition and time. An unsuccessful transition creates no event.
-- [ ] **MD-08: Support reopening and concurrent updates.** An authorized learner or assigned mentor can reopen a resolved ticket with a reason. Reopening clears assignment and preserves prior events. Tests verify the two-mentor claim race and forbidden state transitions.
+- [x] **MD-07: Record auditable lifecycle events.** Claim, resolution and reopen actions create an event identifying the actor, transition and time. An unsuccessful transition creates no event.
+- [x] **MD-08: Support reopening and concurrent updates.** An authorized learner or assigned mentor can reopen a resolved ticket with a reason. Reopening clears assignment and preserves prior events. Tests verify the two-mentor claim race and forbidden state transitions.
 
 ## Day 6 — Product experience
 

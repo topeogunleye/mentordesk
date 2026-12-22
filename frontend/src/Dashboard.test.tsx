@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import Dashboard from './Dashboard'
-import type { TicketDetail, User } from './auth'
+import type { TicketDetail, TicketEvent, User } from './auth'
 
 const learner: User = { id: 1, name: 'Alex Learner', email: 'learner@example.test', role: 'learner' }
 const mentor: User = { id: 2, name: 'Sam Mentor', email: 'mentor@example.test', role: 'mentor' }
@@ -9,7 +9,7 @@ const ticket: TicketDetail = {
   id: 7, title: 'Stale React state', category: 'React', priority: 'high', status: 'open',
   description: 'The counter does not update.', reproduction_steps: 'Click Increment',
   expected_behavior: 'Count increases', actual_behavior: 'Count remains at zero',
-  learner: { id: learner.id, name: learner.name }, mentor: null, resolution: null,
+  learner: { id: learner.id, name: learner.name }, mentor: null, resolution: null, events: [],
 }
 
 function json(data: unknown, status = 200) {
@@ -84,5 +84,60 @@ describe('ticket workflow', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('no longer available')
     await waitFor(() => expect(screen.getByText('No support requests to display yet.')).toBeInTheDocument())
     expect(screen.queryByRole('button', { name: /Stale React state/i })).not.toBeInTheDocument()
+  })
+
+  it('reopens a resolved learner ticket and keeps the prior resolution in the history', async () => {
+    const events: TicketEvent[] = [
+      { id: 10, event_type: 'created', created_at: '2026-12-21T09:00:00Z', actor: learner, details: { status: 'open' } },
+      { id: 11, event_type: 'claimed', created_at: '2026-12-21T10:00:00Z', actor: mentor, details: { from: 'open', status: 'in_progress' } },
+      { id: 12, event_type: 'resolved', created_at: '2026-12-21T11:00:00Z', actor: mentor,
+        details: { from: 'in_progress', status: 'resolved', resolution: 'Use functional updates.' } },
+    ]
+    const resolved: TicketDetail = { ...ticket, status: 'resolved', mentor, resolution: 'Use functional updates.', events }
+    const reason = 'It still fails after refreshing.'
+    const reopened: TicketDetail = { ...ticket, events: [...events, {
+      id: 13, event_type: 'reopened', created_at: '2026-12-22T09:00:00Z', actor: learner,
+      details: { from: 'resolved', status: 'open', reason, previous_resolution: resolved.resolution! },
+    }] }
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(json({ tickets: [resolved] }))
+      .mockResolvedValueOnce(json({ ticket: resolved }))
+      .mockResolvedValueOnce(json({ ticket: reopened }))
+    vi.stubGlobal('fetch', fetchMock)
+    dashboard(learner)
+    fireEvent.click(await screen.findByRole('button', { name: /Stale React state/i }))
+    const history = await screen.findByRole('region', { name: 'Activity history' })
+    expect(within(history).getAllByRole('listitem').map(item => item.querySelector('strong')?.textContent))
+      .toEqual(['Request created', 'Ticket claimed', 'Ticket resolved'])
+    expect(within(history).getByText('Use functional updates.')).toBeInTheDocument()
+    expect(within(history).getAllByText('Sam Mentor · mentor')).toHaveLength(2)
+    fireEvent.change(screen.getByLabelText('Reopening reason'), { target: { value: reason } })
+    fireEvent.click(screen.getByRole('button', { name: 'Reopen ticket' }))
+    expect(await screen.findByText('Ticket reopened.')).toBeInTheDocument()
+    expect(screen.getByText('Unassigned')).toBeInTheDocument()
+    expect(within(history).getByText(reason)).toBeInTheDocument()
+    expect(within(history).getByText('Use functional updates.')).toBeInTheDocument()
+    expect(within(history).getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.queryByRole('button', { name: 'Reopen ticket' })).not.toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith('/api/tickets/7/reopen', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ reason }),
+      headers: expect.objectContaining({ 'X-CSRF-Token': 'csrf' }),
+    }))
+  })
+
+  it('allows an assigned mentor to reopen and preserves the reason when validation fails', async () => {
+    const resolved: TicketDetail = { ...ticket, status: 'resolved', mentor, resolution: 'Old fix' }
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(json({ tickets: [resolved] }))
+      .mockResolvedValueOnce(json({ ticket: resolved }))
+      .mockResolvedValueOnce(json({ error: 'A reopening reason is required.' }, 422)))
+    dashboard(mentor)
+    fireEvent.click(await screen.findByRole('button', { name: /Stale React state/i }))
+    const form = await screen.findByLabelText('Reopening reason')
+    fireEvent.change(form, { target: { value: '  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Reopen ticket' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('A reopening reason is required.')
+    expect(form).toHaveValue('  ')
+    expect(screen.getByRole('button', { name: 'Reopen ticket' })).toBeEnabled()
   })
 })

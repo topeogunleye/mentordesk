@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, ApiError, dashboardPath } from './auth'
-import type { Role, Ticket, TicketDetail, TicketInput, User } from './auth'
+import type { Role, Ticket, TicketAction, TicketDetail, TicketInput, User } from './auth'
 import TicketForm from './TicketForm'
 import TicketDetails from './TicketDetails'
 
@@ -87,16 +87,18 @@ function Dashboard({ role, user, csrfToken, onReturn, onExpired }: Props) {
     }
   }
 
-  async function transition(action: 'claim' | 'resolve', resolution?: string) {
+  async function transition(action: TicketAction, explanation?: string) {
     if (!detail || pending) return
     setPending(true)
     setActionError(null)
     setMessage('')
     try {
-      const { ticket } = await mutate('/api/tickets/'+detail.id+'/'+action, action === 'resolve' ? { resolution } : {})
+      const body = action === 'claim' ? {} : action === 'resolve' ? { resolution: explanation } : { reason: explanation }
+      const { ticket } = await mutate('/api/tickets/'+detail.id+'/'+action, body)
       setDetail(ticket)
       setTickets(previous => previous?.map(item => item.id === ticket.id ? ticket : item) ?? [])
-      setMessage(action === 'claim' ? 'Ticket claimed.' : 'Ticket resolved.')
+      const messages = { claim: 'Ticket claimed.', resolve: 'Ticket resolved.', reopen: 'Ticket reopened.' }
+      setMessage(messages[action])
     } catch (err) {
       const problem = failure(err, 'Could not update the ticket.')
       setActionError(problem)

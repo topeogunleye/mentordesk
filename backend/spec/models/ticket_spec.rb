@@ -58,4 +58,15 @@ RSpec.describe Ticket, type: :model do
       end
     }.to raise_error(ActiveRecord::InvalidForeignKey)
   end
+
+  it "rolls back a claim if writing its audit event fails" do
+    ticket = described_class.create!(attributes)
+    writer = double("event writer")
+    allow(ticket).to receive(:ticket_events).and_return(writer)
+    allow(writer).to receive(:create!).and_raise(ActiveRecord::RecordInvalid.new(TicketEvent.new))
+
+    expect { ticket.claim!(mentor) }.to raise_error(ActiveRecord::RecordInvalid)
+    expect(ticket.reload).to have_attributes(status: "open", mentor: nil)
+    expect(TicketEvent.where(ticket_id: ticket.id)).to be_empty
+  end
 end

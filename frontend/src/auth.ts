@@ -12,10 +12,19 @@ export type TicketInput = {
   category: string
   priority: string
 }
+export type TicketAction = 'claim' | 'resolve' | 'reopen'
+export type TicketEvent = {
+  id: number
+  event_type: 'created' | 'claimed' | 'resolved' | 'reopened'
+  created_at: string
+  actor: { id: number; name: string; role: Role }
+  details: { from?: string; status?: string; resolution?: string; reason?: string; previous_resolution?: string }
+}
 export type TicketDetail = Ticket & TicketInput & {
   learner: { id: number; name: string }
   mentor: { id: number; name: string } | null
   resolution: string | null
+  events: TicketEvent[]
 }
 export class ApiError extends Error {
   readonly status: number

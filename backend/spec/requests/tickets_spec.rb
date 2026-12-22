@@ -137,4 +137,85 @@ RSpec.describe "Ticket workflow", type: :request do
     get "/api/tickets/#{ticket.id}"
     expect(response.parsed_body.dig("ticket", "resolution")).to eq("Use functional state updates")
   end
+
+  it "preserves the chronological actor-labelled history across reopen and reassignment" do
+    sign_in(learner)
+    submit_ticket
+    ticket = Ticket.find(response.parsed_body.dig("ticket", "id"))
+    expect(response.parsed_body.dig("ticket", "events").pluck("event_type")).to eq([ "created" ])
+    sign_in(mentor)
+    transition(ticket, "claim")
+    transition(ticket, "resolve", resolution: "Use functional updates.")
+    sign_in(learner)
+    transition(ticket, "reopen", reason: "The issue still occurs after refreshing.")
+    expect(response).to have_http_status(:ok)
+    expect(ticket.reload).to have_attributes(status: "open", mentor: nil, resolution: nil)
+    events = response.parsed_body.dig("ticket", "events")
+    expect(events.pluck("event_type")).to eq(%w[created claimed resolved reopened])
+    expect(events.pluck("created_at")).to eq(events.pluck("created_at").sort)
+    expect(events.pluck("actor").pluck("id")).to eq([ learner.id, mentor.id, mentor.id, learner.id ])
+    expect(events.first.fetch("actor")).to eq("id" => learner.id, "name" => learner.name, "role" => learner.role)
+    expect(events[2].dig("details", "resolution")).to eq("Use functional updates.")
+    expect(events.last.fetch("details")).to include("from" => "resolved", "status" => "open",
+      "reason" => "The issue still occurs after refreshing.", "previous_resolution" => "Use functional updates.")
+    sign_in(other_mentor)
+    transition(ticket, "claim")
+    expect(response).to have_http_status(:ok)
+    expect(ticket.reload.mentor).to eq(other_mentor)
+    sign_in(mentor)
+    get "/api/tickets/#{ticket.id}"
+    expect(response).to have_http_status(:not_found)
+    sign_in(learner)
+    get "/api/tickets/#{ticket.id}"
+    expect(response.parsed_body.dig("ticket", "events").pluck("event_type")).to eq(%w[created claimed resolved reopened claimed])
+  end
+
+  it "allows the assigned mentor to reopen a resolved ticket" do
+    ticket = learner.submitted_tickets.create!(attributes)
+    ticket.claim!(mentor)
+    ticket.resolve!(mentor, "Previous resolution")
+    sign_in(mentor)
+    transition(ticket, "reopen", reason: "  Requires a follow-up.  ")
+    expect(response).to have_http_status(:ok)
+    expect(ticket.reload).to have_attributes(status: "open", mentor: nil, resolution: nil)
+    event = ticket.ticket_events.order(:id).last
+    expect(event).to have_attributes(actor: mentor, event_type: "reopened")
+    expect(event.details).to include("reason" => "Requires a follow-up.", "previous_mentor_id" => mentor.id)
+  end
+
+  it "rejects unauthorized reopening and preserves the current assignment and event history" do
+    ticket = learner.submitted_tickets.create!(attributes)
+    ticket.claim!(mentor)
+    ticket.resolve!(mentor, "Previous resolution")
+    [ other_learner, other_mentor ].each do |user|
+      sign_in(user)
+      expect { transition(ticket, "reopen", reason: "Unauthorized") }.not_to change(TicketEvent, :count)
+      expect(response).to have_http_status(:forbidden)
+    end
+    expect(ticket.reload).to have_attributes(status: "resolved", mentor: mentor, resolution: "Previous resolution")
+  end
+
+  it "rejects reopening in invalid states, with a blank reason, or with an invalid CSRF token" do
+    ticket = learner.submitted_tickets.create!(attributes)
+    sign_in(learner)
+    expect { transition(ticket, "reopen", reason: "Too early") }.not_to change(TicketEvent, :count)
+    expect(response).to have_http_status(:conflict)
+    ticket.claim!(mentor)
+    expect { transition(ticket, "reopen", reason: "Too early") }.not_to change(TicketEvent, :count)
+    expect(response).to have_http_status(:conflict)
+    ticket.resolve!(mentor, "Previous resolution")
+    [ nil, "   ", { invalid: "reason" } ].each do |reason|
+      expect { transition(ticket, "reopen", reason: reason) }.not_to change(TicketEvent, :count)
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+    expect {
+      post "/api/tickets/#{ticket.id}/reopen", params: { reason: "Missing token" }, as: :json
+    }.not_to change(TicketEvent, :count)
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(ticket.reload.status).to eq("resolved")
+    transition(ticket, "reopen", reason: "Follow-up required")
+    expect(response).to have_http_status(:ok)
+    expect { transition(ticket, "reopen", reason: "Repeat") }.not_to change(TicketEvent, :count)
+    expect(response).to have_http_status(:conflict)
+  end
 end

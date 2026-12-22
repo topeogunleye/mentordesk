@@ -1,6 +1,7 @@
 class Ticket < ApplicationRecord
   class TransitionConflict < StandardError; end
   class ForbiddenTransition < StandardError; end
+  class InvalidTransition < StandardError; end
 
   STATUSES = %w[open in_progress resolved].freeze
   PRIORITIES = %w[low normal high urgent].freeze
@@ -30,7 +31,7 @@ class Ticket < ApplicationRecord
   def claim!(actor)
     raise ForbiddenTransition, "Only mentors can claim tickets." unless actor.role == "mentor"
 
-    with_lock do
+    with_lock(requires_new: true) do
       raise TransitionConflict, "This ticket is no longer available to claim." unless status == "open" && mentor_id.nil?
 
       update!(mentor: actor, status: "in_progress")
@@ -41,13 +42,33 @@ class Ticket < ApplicationRecord
   def resolve!(actor, explanation)
     raise ForbiddenTransition, "Only mentors can resolve tickets." unless actor.role == "mentor"
 
-    with_lock do
+    with_lock(requires_new: true) do
       raise TransitionConflict, "Only an in-progress ticket can be resolved." unless status == "in_progress"
       raise ForbiddenTransition, "Only the assigned mentor can resolve this ticket." unless mentor_id == actor.id
 
       update!(status: "resolved", resolution: explanation)
       ticket_events.create!(actor: actor, event_type: "resolved",
         details: { from: "in_progress", status: status, resolution: resolution })
+    end
+  end
+
+  def reopen!(actor, reason)
+    with_lock(requires_new: true) do
+      authorized = (actor.role == "learner" && learner_id == actor.id) ||
+        (actor.role == "mentor" && mentor_id == actor.id)
+      raise ForbiddenTransition, "Only the original learner or assigned mentor can reopen this ticket." unless authorized
+      raise TransitionConflict, "Only a resolved ticket can be reopened." unless status == "resolved"
+
+      reason = reason.strip if reason.is_a?(String)
+      raise InvalidTransition, "A reopening reason is required." unless reason.is_a?(String) && reason.present?
+
+      previous_resolution = resolution
+      previous_mentor_id = mentor_id
+      update!(status: "open", mentor: nil, resolution: nil)
+      ticket_events.create!(actor: actor, event_type: "reopened", details: {
+        from: "resolved", status: status, reason: reason,
+        previous_resolution: previous_resolution, previous_mentor_id: previous_mentor_id
+      })
     end
   end
 

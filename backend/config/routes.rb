@@ -10,6 +10,7 @@ Rails.application.routes.draw do
       member do
         post :claim
         post :resolve
+        post :reopen
       end
     end
   end
