@@ -176,3 +176,18 @@
   .ticket-form-grid, .ticket-details-grid { grid-template-columns: 1fr; }
   .ticket-link { padding: 12px 6px; }
 }
+
+.ticket-history { margin-top: 24px; padding-top: 18px; border-top: 1px solid #dce5ec; }
+.ticket-history h4 { margin: 0 0 14px; font-size: 17px; font-weight: 750; }
+.timeline { list-style: none; padding: 0 0 0 18px; margin: 0; border-left: 2px solid #dce5ec; }
+.timeline-item { position: relative; padding: 0 0 20px; }
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-item::before { content: ''; position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #718096; border: 2px solid #fbfcfd; left: -24px; top: 4px; }
+.timeline-item.claimed::before { background: #bc790c; }
+.timeline-item.resolved::before { background: #17655a; }
+.timeline-item.reopened::before { background: #74629c; }
+.timeline-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 14px; }
+.timeline-heading strong { font-size: 14px; font-weight: 700; color: #18243a; }
+.timeline-heading time { color: #667489; font-size: 12px; }
+.timeline-transition { margin-top: 6px; color: #40556a; font-size: 13px; text-transform: capitalize; }
+.timeline-note { margin-top: 7px; padding: 8px 10px; border-radius: 7px; background: #edf3f6; color: #263749; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }

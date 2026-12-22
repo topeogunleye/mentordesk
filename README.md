@@ -73,8 +73,13 @@ Sign in as a learner, select **New request**, and enter the problem, reproductio
 | GET | /api/tickets/:id | Owner, open queue mentor or assigned mentor |
 | POST | /api/tickets/:id/claim | Mentor, while open and unassigned |
 | POST | /api/tickets/:id/resolve | Assigned mentor, while in progress |
+| POST | /api/tickets/:id/reopen | Original learner or assigned mentor, while resolved |
 
-Mutations require the session CSRF token. Claims and resolutions acquire a PostgreSQL row lock before checking the current state and writing the ticket and lifecycle event in the same transaction. Competing claims and invalid state transitions return HTTP 409. Invalid required fields return HTTP 422.
+Mutations require the session CSRF token. Claims, resolutions and reopening acquire a PostgreSQL row lock before checking the current state and writing the ticket and lifecycle event in the same transaction. Competing claims and invalid state transitions return HTTP 409. Invalid required fields return HTTP 422.
+
+A resolved ticket can be reopened with a reason by its learner or assigned mentor. It returns to the open queue with no current assignment or resolution. The ticket detail response includes the chronological events with actor, timestamp, transition and explanation. The activity history remains visible after reopening, including previous resolutions. The detail endpoint takes a shared row lock for a consistent ticket and history snapshot; transition responses are assembled within the write transaction.
+
+The concurrency spec opens two distinct PostgreSQL connections, holds the winning claim transaction open, and uses PostgreSQL's pg_blocking_pids diagnostic to confirm the second claim is waiting. After release, the second claim fails with a conflict, the first assignment persists and only one claim event exists.
 
 ## Tests and checks
 
@@ -103,4 +108,4 @@ A GitHub Actions workflow runs these checks on pull requests and pushes to main.
 
 ## Status
 
-Day 4 — Learners create and view structured tickets. Mentors claim open tickets and resolve their assigned work. The next milestone is reopening and presenting the audit history, with concurrent claim testing.
+Day 5 — Ticket reopening, actor-labelled activity history, transactional event rollback and verified concurrent claim protection. The next milestone is dashboard search, filters and support analytics.

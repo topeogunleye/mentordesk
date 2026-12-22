@@ -1,18 +1,30 @@
 import type { FormEvent } from 'react'
-import type { TicketDetail, User } from './auth'
+import type { TicketAction, TicketDetail, User } from './auth'
+import TicketHistory from './TicketHistory'
 
 function TicketDetails({ ticket, user, pending, onClose, onTransition }: {
   ticket: TicketDetail
   user: User
   pending: boolean
   onClose: () => void
-  onTransition: (action: 'claim' | 'resolve', resolution?: string) => void
+  onTransition: (action: TicketAction, explanation?: string) => void
 }) {
   function resolve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const explanation = new FormData(event.currentTarget).get('resolution')
     if (typeof explanation === 'string') onTransition('resolve', explanation)
   }
+
+  function reopen(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const reason = new FormData(event.currentTarget).get('reason')
+    if (typeof reason === 'string') onTransition('reopen', reason)
+  }
+
+  const canReopen = ticket.status === 'resolved' && (
+    (user.role === 'learner' && ticket.learner.id === user.id) ||
+    (user.role === 'mentor' && ticket.mentor?.id === user.id)
+  )
 
   return (
     <section className="ticket-detail" aria-labelledby="ticket-detail-heading">
@@ -44,6 +56,15 @@ function TicketDetails({ ticket, user, pending, onClose, onTransition }: {
           <button className="primary-button" disabled={pending} type="submit">{pending ? 'Resolving…' : 'Resolve ticket'}</button>
         </form>
       )}
+      {canReopen && (
+        <form className="resolution-form" onSubmit={reopen}>
+          <label htmlFor="reopen-reason">Reopening reason</label>
+          <textarea id="reopen-reason" name="reason" rows={3} required disabled={pending} placeholder="Describe what still needs attention." />
+          <p className="muted">Reopening returns this request to the queue for a new assignment.</p>
+          <button className="secondary-button" disabled={pending} type="submit">{pending ? 'Reopening…' : 'Reopen ticket'}</button>
+        </form>
+      )}
+      <TicketHistory events={ticket.events} />
     </section>
   )
 }
