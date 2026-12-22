@@ -6,5 +6,11 @@ Rails.application.routes.draw do
     resource :session, only: %i[show create destroy]
     get "learner/dashboard", to: "dashboards#learner"
     get "mentor/dashboard", to: "dashboards#mentor"
+    resources :tickets, only: %i[show create] do
+      member do
+        post :claim
+        post :resolve
+      end
+    end
   end
 end

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, ApiError, dashboardPath } from './auth'
-import type { Role, Session, Ticket } from './auth'
+import type { Role, Session } from './auth'
+import Dashboard from './Dashboard'
 
 const demoMode = import.meta.env.DEV || import.meta.env.VITE_DEMO_MODE === 'true'
 const demoPassword = 'mentordesk-demo'
@@ -115,7 +116,7 @@ function AuthPanel() {
           <button className="secondary-button" type="button" onClick={signOut} disabled={pending}>{pending ? 'Signing out…' : 'Sign out'}</button>
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <Dashboard key={user.id + role} role={role} ownRole={user.role} onReturn={() => goToDashboard(user.role)}
+        <Dashboard key={user.id + role} role={role} user={user} csrfToken={session.csrf_token} onReturn={() => goToDashboard(user.role)}
           onExpired={() => { setSession(null); setAttempt(previous => previous + 1) }} />
       </section>
     )
@@ -151,54 +152,6 @@ function AuthPanel() {
         <button type="submit" className="primary-button" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</button>
       </form>
     </section>
-  )
-}
-
-function Dashboard({ role, ownRole, onReturn, onExpired }: { role: Role; ownRole: Role; onReturn: () => void; onExpired: () => void }) {
-  const [tickets, setTickets] = useState<Ticket[] | null>(null)
-  const [error, setError] = useState<{ message: string; status: number } | null>(null)
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    api<{ tickets: Ticket[] }>('/api'+dashboardPath(role), { signal: controller.signal })
-      .then(data => {
-        if (!controller.signal.aborted) setTickets(data.tickets)
-      })
-      .catch(err => {
-        if (!controller.signal.aborted) {
-          setError({ message: err instanceof ApiError ? err.message : 'Could not load tickets.', status: err instanceof ApiError ? err.status : 0 })
-        }
-      })
-    return () => controller.abort()
-  }, [role, attempt])
-
-  return (
-    <div className="dashboard-content">
-      <nav className="dashboard-nav" aria-label="Workspace">
-        <a href={dashboardPath(ownRole)} aria-current={role === ownRole ? 'page' : undefined} onClick={event => { event.preventDefault(); onReturn() }}>My dashboard</a>
-      </nav>
-      <h2>{role === 'learner' ? 'My support requests' : 'Mentor queue'}</h2>
-      {error ? (
-        <>
-          <p className="form-error" role="alert">{error.message}</p>
-          {error.status === 403 ? <button className="secondary-button" onClick={onReturn}>Return to my dashboard</button> :
-            error.status === 401 ? <button className="secondary-button" onClick={onExpired}>Sign in again</button> :
-              <button className="secondary-button" onClick={() => { setError(null); setAttempt(previous => previous + 1) }}>Retry</button>}
-        </>
-      ) : tickets === null ? <p role="status">Loading support requests…</p> : tickets.length === 0 ? (
-        <p className="muted">No support requests to display yet.</p>
-      ) : (
-        <ul className="ticket-list">
-          {tickets.map(ticket => (
-            <li key={ticket.id}>
-              <div><strong>{ticket.title}</strong><p className="muted">{ticket.category} · {ticket.priority} priority</p></div>
-              <span className="ticket-status">{ticket.status.replace('_', ' ')}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   )
 }
 

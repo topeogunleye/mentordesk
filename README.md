@@ -63,6 +63,19 @@ The seeded accounts are `learner@example.test` and `mentor@example.test`, using 
 
 Unauthenticated dashboard requests receive 401 and cross-role requests receive 403. Sign-in is limited to ten attempts per three minutes using Rails' cache. For a multi-instance deployment, use a shared cache and serve the frontend and /api under one HTTPS origin. Device management, account registration, password recovery and automated expired-session cleanup are outside the demo scope.
 
+## Ticket workflow
+
+Sign in as a learner, select **New request**, and enter the problem, reproduction steps, expected and actual behavior, category and priority. A new ticket is open and unassigned. Sign out, sign in as a mentor and open the request from the queue. Claim it to move it to in progress, then enter a resolution explanation to resolve it. The learner can see the assigned mentor and resolution when they return to their dashboard.
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | /api/tickets | Learner |
+| GET | /api/tickets/:id | Owner, open queue mentor or assigned mentor |
+| POST | /api/tickets/:id/claim | Mentor, while open and unassigned |
+| POST | /api/tickets/:id/resolve | Assigned mentor, while in progress |
+
+Mutations require the session CSRF token. Claims and resolutions acquire a PostgreSQL row lock before checking the current state and writing the ticket and lifecycle event in the same transaction. Competing claims and invalid state transitions return HTTP 409. Invalid required fields return HTTP 422.
+
 ## Tests and checks
 
 Backend, from `backend/`:
@@ -90,4 +103,4 @@ A GitHub Actions workflow runs these checks on pull requests and pushes to main.
 
 ## Status
 
-Day 3 — Demo sign-in, revocable sessions, CSRF protection and scoped learner/mentor dashboards work locally. The next milestone is structured ticket creation, claiming and resolution.
+Day 4 — Learners create and view structured tickets. Mentors claim open tickets and resolve their assigned work. The next milestone is reopening and presenting the audit history, with concurrent claim testing.

@@ -7,15 +7,14 @@ module Api
       require_role("learner")
       return if performed?
 
-      render_dashboard(current_user.submitted_tickets)
+      render_dashboard(Ticket.visible_to(current_user))
     end
 
     def mentor
       require_role("mentor")
       return if performed?
 
-      tickets = Ticket.where(status: "open").or(Ticket.where(mentor: current_user))
-      render_dashboard(tickets)
+      render_dashboard(Ticket.visible_to(current_user))
     end
 
     private

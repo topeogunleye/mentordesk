@@ -23,10 +23,10 @@ class ApplicationController < ActionController::API
     render json: { error: "Sign in to continue." }, status: :unauthorized unless current_user
   end
 
-  def require_role(role)
+  def require_role(role, message: "You do not have access to this dashboard.")
     return if current_user&.role == role
 
-    render json: { error: "You do not have access to this dashboard." }, status: :forbidden
+    render json: { error: message }, status: :forbidden
   end
 
   def disable_caching
